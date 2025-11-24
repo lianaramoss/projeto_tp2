@@ -1,0 +1,477 @@
+#include <stdio.h>
+
+#include <stdlib.h>
+
+#include <string.h>
+
+
+
+// Definindo a estrutura para um único contato
+
+typedef struct {
+
+  char nome[50];
+
+  char telefone[20];
+
+  char email[50];
+
+} Contato;
+
+
+
+// Variáveis globais para gerenciar a lista dinâmica de contatos
+
+Contato *lista_contatos = NULL; 
+
+int total_contatos = 0; 
+
+
+
+// DECLARAÇÃO DAS FUNÇÕES MODULARES
+
+void exibir_menu();
+
+void adicionar_contato();
+
+void listar_contatos();
+
+void buscar_contato();
+
+void remover_contato();
+
+void liberar_memoria();
+
+void limpar_buffer(); // <--- DECLARAÇÃO DA FUNÇÃO AUXILIAR
+
+
+
+// IMPLEMENTAÇÃO DA FUNÇÃO AUXILIAR DE VALIDAÇÃO
+
+// ---------------------------------------------
+
+// Limpa o buffer de entrada (stdin) para remover caracteres residuais (como '\n')
+
+void limpar_buffer() {
+
+  int c;
+
+  while ((c = getchar()) != '\n' && c != EOF) {}
+
+}
+
+
+
+// IMPLEMENTAÇÃO DAS FUNÇÕES
+
+
+
+void exibir_menu() {
+
+  printf("\n====\n");
+
+  printf(" GERENCIADOR DE CONTATOS (C)\n");
+
+  printf("====\n");
+
+  printf("1. Adicionar Novo Contato\n");
+
+  printf("2. Listar Todos os Contatos\n");
+
+  printf("3. Buscar Contato\n");
+
+  printf("4. Remover Contato\n");
+
+  printf("5. Sair do Sistema\n");
+
+  printf("--------------------------------\n");
+
+  printf("Escolha uma opcao: ");
+
+}
+
+
+
+void adicionar_contato() {
+
+  // Aumenta o tamanho do array de structs em 1 (realloc)
+
+  Contato *temp = (Contato *)realloc(lista_contatos, (total_contatos + 1) * sizeof(Contato));
+
+  
+
+  if (temp == NULL) {
+
+    printf("\n Erro de alocacao de memoria! Nao foi possivel adicionar o contato.\n");
+
+    return;
+
+  }
+
+  
+
+  lista_contatos = temp;
+
+  
+
+  // Ponteiro para o novo contato (ultima posicao)
+
+  Contato *novo = &lista_contatos[total_contatos];
+
+
+
+  printf("\n Adicionar Novo Contato \n");
+
+  
+
+  // Captura os dados e armazena na nova struct
+
+  // O ' ' antes de %49[^\n] e importante para ignorar \n residuais
+
+  printf("Nome: ");
+
+  scanf(" %49[^\n]", novo->nome); 
+
+  
+
+  printf("Telefone: ");
+
+  scanf(" %19[^\n]", novo->telefone);
+
+  
+
+  printf("Email: ");
+
+  scanf(" %49[^\n]", novo->email);
+
+  
+
+  // Atualiza o contador
+
+  total_contatos++;
+
+  
+
+  printf("Contato '%s' adicionado com sucesso! Total: %d\n", novo->nome, total_contatos);
+
+}
+
+
+
+void listar_contatos() {
+
+  printf("\n--- Lista de Contatos ---\n");
+
+  
+
+  if (total_contatos == 0) {
+
+    printf(" A lista de contatos esta vazia.\n");
+
+    return;
+
+  }
+
+
+
+  for (int i = 0; i < total_contatos; i++) {
+
+    printf("[%d] Nome: %s\n", i + 1, lista_contatos[i].nome);
+
+    printf("  Telefone: %s\n", lista_contatos[i].telefone);
+
+    printf("  Email: %s\n", lista_contatos[i].email);
+
+    printf("-------------------------\n");
+
+  }
+
+}
+
+
+
+void buscar_contato() {
+
+  char termo_busca[50];
+
+  int encontrados = 0;
+
+
+
+  printf("\n--- Buscar Contato ---\n");
+
+  printf("Digite o nome ou parte do nome para buscar: ");
+
+  scanf(" %49[^\n]", termo_busca);
+
+
+
+  printf("\n Resultados da busca por '%s':\n", termo_busca);
+
+  
+
+  for (int i = 0; i < total_contatos; i++) {
+
+    // strstr() verifica se a substring (termo_busca) existe na string (nome do contato)
+
+    if (strstr(lista_contatos[i].nome, termo_busca) != NULL) {
+
+      printf("[%d] Nome: %s | Telefone: %s\n", i + 1, lista_contatos[i].nome, lista_contatos[i].telefone);
+
+      encontrados++;
+
+    }
+
+  }
+
+
+
+  if (encontrados == 0) {
+
+    printf(" Nenhum contato encontrado.\n");
+
+  }
+
+}
+
+
+
+void remover_contato() {
+
+  int indice;
+
+  int resultado_scanf; // Para validacao
+
+
+
+  if (total_contatos == 0) {
+
+    printf("\n A lista de contatos esta vazia. Nada para remover.\n");
+
+    return;
+
+  }
+
+  
+
+  listar_contatos();
+
+
+
+  printf("\nDigite o NUMERO do contato que deseja remover (ou 0 para cancelar): ");
+
+   
+
+  resultado_scanf = scanf("%d", &indice);
+
+   
+
+  // **VALIDAÇÃO APRIMORADA**
+
+  if (resultado_scanf != 1) { // Verifica se foi digitado um numero
+
+    printf(" Entrada invalida. Por favor, digite um numero inteiro.\n");
+
+    limpar_buffer();
+
+    return;
+
+  }
+
+   
+
+  if (indice < 0 || indice > total_contatos) {
+
+    printf(" Entrada invalida ou numero fora do limite.\n");
+
+    limpar_buffer();
+
+    return;
+
+  }
+
+  
+
+  limpar_buffer(); // Limpa o buffer após a leitura bem-sucedida do índice
+
+   
+
+  if (indice == 0) {
+
+    printf(" Operacao cancelada.\n");
+
+    return;
+
+  }
+
+  
+
+  // Ajuste do indice (C usa 0-base, usuario usa 1-base)
+
+  int indice_real = indice - 1;
+
+  
+
+  char nome_removido[50];
+
+  strcpy(nome_removido, lista_contatos[indice_real].nome);
+
+
+
+  // Move os elementos apos o indice para preencher o espaco (simulacao de remocao)
+
+  for (int i = indice_real; i < total_contatos - 1; i++) {
+
+    lista_contatos[i] = lista_contatos[i + 1];
+
+  }
+
+
+
+  // Diminui o contador
+
+  total_contatos--;
+
+  
+
+  // Reduz o tamanho da memoria alocada (realloc)
+
+  Contato *temp = (Contato *)realloc(lista_contatos, total_contatos * sizeof(Contato));
+
+
+
+  // Se a lista estiver vazia, temp pode ser NULL. Se nao, atualiza lista_contatos.
+
+  if (total_contatos == 0) {
+
+    lista_contatos = NULL;
+
+  } else if (temp != NULL) {
+
+    lista_contatos = temp;
+
+  } else {
+
+     
+
+    printf("Aviso: Falha ao redimensionar memoria, mas o contato foi removido.\n");
+
+  }
+
+  
+
+  printf("Contato '%s' removido com sucesso!\n", nome_removido);
+
+}
+
+
+
+void liberar_memoria() {
+
+  // Libera a memoria alocada dinamicamente
+
+  if (lista_contatos != NULL) {
+
+    free(lista_contatos);
+
+    lista_contatos = NULL;
+
+  }
+
+}
+
+
+
+
+
+// FUNÇÃO PRINCIPAL
+
+
+
+int main() {
+
+  int opcao;
+
+  int resultado_scanf; // Para validacao
+
+  
+
+  // Loop principal do menu interativo
+
+  do {
+
+    exibir_menu();
+
+    
+
+    resultado_scanf = scanf("%d", &opcao);
+
+     
+
+    // **VALIDAÇÃO APRIMORADA**
+
+    if (resultado_scanf != 1) { // Verifica se a leitura foi bem-sucedida (se leu um número)
+
+      printf("\n Entrada invalida. Por favor, digite um numero.\n");
+
+      limpar_buffer(); // Limpa o buffer para evitar loop infinito em caso de entrada nao-numerica
+
+      continue;
+
+    }
+
+     
+
+    limpar_buffer(); // Limpa o buffer após o scanf para que o próximo scanf (string) funcione corretamente
+
+     
+
+    switch (opcao) {
+
+      case 1:
+
+        adicionar_contato();
+
+        break;
+
+      case 2:
+
+        listar_contatos();
+
+        break;
+
+      case 3:
+
+        buscar_contato();
+
+        break;
+
+      case 4:
+
+        remover_contato();
+
+        break;
+
+      case 5:
+
+        printf("\n Encerrando o sistema. Memoria liberada.\n");
+
+        break;
+
+      default:
+
+        printf("\n Opcao invalida. Tente novamente.\n");
+
+    }
+
+  } while (opcao != 5);
+
+
+
+  // Garante que toda a memoria dinamica seja liberada antes de sair
+
+  liberar_memoria();
+
+  return 0;
+
+}
